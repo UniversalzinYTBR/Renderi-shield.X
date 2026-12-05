@@ -1,0 +1,39 @@
+name: build
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build-host -DCMAKE_BUILD_TYPE=Release && cmake --build build-host -j
+      - run: ctest --test-dir build-host --output-on-failure
+      - run: ./build-host/alora_benchmark
+  android:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build libalora_render.so
+        run: |
+          cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake \
+            -DANDROID_ABI=${{ matrix.abi }} -DANDROID_PLATFORM=android-24 -DANDROID_ARM_NEON=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j
+          mkdir -p out/jniLibs/${{ matrix.abi }}
+          cp build/libalora_render.so out/jniLibs/${{ matrix.abi }}/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alora-render-${{ matrix.abi }}
+          path: out/jniLibs
+  java:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p out/classes && javac -d out/classes alora-android/java/com/alora/render/AloraRender.java
+          jar cf alora-render.jar -C out/classes .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alora-render-java
+          path: alora-render.jar
