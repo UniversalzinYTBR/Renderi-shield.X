@@ -1,0 +1,55 @@
+name: Extrair IA.zip
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extrair:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validar e extrair IA.zip
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ ! -f "IA.zip" ]; then
+            echo "Arquivo IA.zip não encontrado."
+            exit 1
+          fi
+
+          unzip -t "IA.zip"
+          unzip -o "IA.zip" -d .
+
+      - name: Mostrar resumo
+        shell: bash
+        run: |
+          echo "Pastas extraídas:"
+          find . -type d -not -path './.git*' | wc -l
+          echo "Arquivos extraídos:"
+          find . -type f -not -path './.git*' | wc -l
+
+      - name: Salvar todas as alterações
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "Nenhuma alteração para salvar."
+          else
+            git commit -m "Extrai IA.zip"
+            git push
+          fi
