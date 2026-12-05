@@ -8,7 +8,9 @@ ModelPtr ModelCache::get(const std::string& id) {
   if (it == map_.end()) { ++misses_; return nullptr; }
   ++hits_;
   lru_.splice(lru_.begin(), lru_, it->second.lru);
-  return it->second.model;
+  ModelPtr r = it->second.model;
+  evictLocked();  // refaz a expulsao que foi adiada porque o modelo ainda estava em uso
+  return r;
 }
 
 void ModelCache::insertLocked(const std::string& id, ModelPtr m) {

@@ -20,6 +20,7 @@ struct Config {
   bool gpuCompute = false;
   int modelCacheMB = 128;
   int fpsLimit = 0;          // 0 = sem limite
+  bool vulkanProbe = true;   // testa se o aparelho tem Vulkan real (so diagnostico)
 
   void clamp();
   std::string serialize() const;

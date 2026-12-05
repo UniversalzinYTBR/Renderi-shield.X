@@ -11,7 +11,7 @@
 #include "alora/pixelmon.h"
 #include "alora/selftest.h"
 #ifdef ALORA_ENABLE_VULKAN
-#include "alora/vulkan_caps.h"
+#include "alora/vulkan_probe.h"
 #endif
 
 #ifdef __ANDROID__
@@ -26,6 +26,7 @@ struct Runtime {
   std::mutex m;
   alora::Config cfg;
   std::string capsText;
+  bool vkAvailable = false;
   std::unique_ptr<alora::ThreadPool> pool;
   std::unique_ptr<alora::ModelCache> cache;
   std::map<std::string, std::shared_ptr<alora::PixelmonAsset>> assets;
@@ -49,7 +50,13 @@ JNIEXPORT jboolean JNICALL Java_com_alora_render_AloraRender_nativeInit(JNIEnv* 
   std::lock_guard<std::mutex> l(r.m);
   r.cfg = alora::Config::parse(str(e, cfg));
 #ifdef ALORA_ENABLE_VULKAN
-  r.capsText = alora::detectVulkanCaps().toString();
+  if (r.cfg.vulkanProbe) {
+    alora::VulkanProbe p = alora::probeVulkan();
+    r.capsText = p.text();
+    r.vkAvailable = p.deviceOk;
+  } else {
+    r.capsText = "Vulkan: verificacao desligada (-Dalora.vulkan=false)";
+  }
 #else
   r.capsText = "Vulkan: nao compilado nesta build (o jogo usa OpenGL via GL4ES)\n";
 #endif
@@ -68,6 +75,7 @@ JNIEXPORT void JNICALL Java_com_alora_render_AloraRender_nativeShutdown(JNIEnv*,
   r.ready = false;
 }
 JNIEXPORT jboolean JNICALL Java_com_alora_render_AloraRender_nativeIsReady(JNIEnv*, jclass) { return rt().ready; }
+JNIEXPORT jboolean JNICALL Java_com_alora_render_AloraRender_nativeVulkanAvailable(JNIEnv*, jclass) { return rt().vkAvailable; }
 JNIEXPORT jstring JNICALL Java_com_alora_render_AloraRender_nativeGetCaps(JNIEnv* e, jclass) {
   std::lock_guard<std::mutex> l(rt().m);
   return e->NewStringUTF(rt().capsText.c_str());

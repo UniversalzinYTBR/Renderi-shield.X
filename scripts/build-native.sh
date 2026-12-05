@@ -19,8 +19,20 @@ case "$PLATFORM" in
     ;;
   *) die "plataforma desconhecida: $PLATFORM" ;;
 esac
-cmake -S "$ROOT" -B "$BUILD" "${ARGS[@]}"
-cmake --build "$BUILD" --parallel
+build() {
+  rm -rf "$BUILD"
+  cmake -S "$ROOT" -B "$BUILD" "${ARGS[@]}" "$@" && cmake --build "$BUILD" --parallel
+}
+if [ "$PLATFORM" = "linux64" ]; then
+  build
+else
+  # Android: a sonda Vulkan (dlopen) é compilada por padrão. Se ela quebrar a compilação, refaz sem Vulkan e AVISA.
+  if ! build -DALORA_ENABLE_VULKAN=ON; then
+    [ "${ALORA_REQUIRE_VULKAN:-0}" = "1" ] && die "compilacao com Vulkan falhou"
+    echo "::warning::A sonda Vulkan nao compilou; refazendo SEM Vulkan (veja o erro acima)"
+    build -DALORA_ENABLE_VULKAN=OFF
+  fi
+fi
 if [ "$PLATFORM" = "linux64" ]; then
   "$BUILD/alora_tests"; "$BUILD/alora_tests2"; "$BUILD/alora_benchmark"
   exit 0

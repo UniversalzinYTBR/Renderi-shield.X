@@ -58,6 +58,7 @@ Config Config::parse(const std::string& text) {
     else if (k == "gpuCompute") c.gpuCompute = toBool(v, c.gpuCompute);
     else if (k == "modelCacheMB") c.modelCacheMB = toInt(v, c.modelCacheMB);
     else if (k == "fpsLimit") c.fpsLimit = toInt(v, c.fpsLimit);
+    else if (k == "vulkanProbe") c.vulkanProbe = toBool(v, c.vulkanProbe);
   }
   c.clamp();
   return c;
@@ -70,7 +71,7 @@ std::string Config::serialize() const {
     << "\ntextureQuality=" << textureQuality << "\nlighting=" << lighting << "\nshadows=" << shadows
     << "\nparticles=" << particles << "\nwater=" << water << "\nrenderDistance=" << renderDistance
     << "\nthreads=" << threads << "\ngpuCompute=" << gpuCompute << "\nmodelCacheMB=" << modelCacheMB
-    << "\nfpsLimit=" << fpsLimit << "\n";
+    << "\nfpsLimit=" << fpsLimit << "\nvulkanProbe=" << vulkanProbe << "\n";
   return o.str();
 }
 

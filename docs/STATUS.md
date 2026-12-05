@@ -20,7 +20,7 @@
 - Leitor de .pqc/.bmd do Pixelmon, occlusion culling, GPU skinning, Vulkan Compute, painel em jogo.
 - Nenhum ganho de FPS foi medido em aparelho/Pixelmon.
 
-## 0.3 — mudança de arquitetura
+## Arquitetura atual (0.1.0)
 - Agora é um mod Forge (ForgeGradle 3, Gradle 5.6.4, JDK 8) com a .so embutida e carregada na JVM, como o RenderXS.
-- Vulkan fica desligado por padrão (`-DALORA_ENABLE_VULKAN=ON` para ligar): o jogo roda em GL4ES/OpenGL ES.
+- Vulkan: só sonda de suporte (dlopen); o desenho continua em OpenGL (GL4ES).
 - O mod ainda NÃO desenha nem substitui nada do Minecraft: carrega o núcleo e loga um auto-teste (modelos e chunks) no aparelho.

@@ -1,4 +1,6 @@
+#include <chrono>
 #include <cstdio>
+#include <thread>
 
 #include "alora/animation.h"
 #include "alora/batching.h"
@@ -83,6 +85,8 @@ int main() {
     auto f1 = c.loadAsync("a", mk), f1b = c.loadAsync("a", mk);
     CHECK(f1.get() != nullptr); f1b.get();
     c.loadAsync("b", mk).get(); c.loadAsync("c", mk).get();
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));  // a thread do pool ainda pode segurar a ultima carga
+    c.setBudget(one * 2 + 10);                                    // refaz a expulsao adiada
     CHECK(c.count() == 2 && c.bytes() <= one * 2 + 10);
     CHECK(c.get("b") == nullptr && c.get("c") != nullptr);  // "a" segue em uso (future), nao e expulso
   }
@@ -90,6 +94,7 @@ int main() {
     Config c = Config::parse("shadows=1\nlodBias=99\nthreads=4\nlixo=1\n");
     CHECK(c.shadows && c.lodBias == 4.0f && c.threads == 4);
     CHECK(Config::parse(c.serialize()).threads == 4);
+    CHECK(Config::parse("vulkanProbe=0").vulkanProbe == false && Config::parse("").vulkanProbe == true);
   }
   std::printf(fails ? "%d teste(s) falharam\n" : "todos os testes passaram\n", fails);
   return fails ? 1 : 0;

@@ -15,6 +15,7 @@ public final class AloraRender {
     public static String lastError() { return NativeLoader.isLoaded() ? nativeGetLastError() : "lib nao carregada"; }
     public static String selfTest() { return NativeLoader.isLoaded() ? nativeSelfTest() : "lib nao carregada"; }
     public static String stats() { return NativeLoader.isLoaded() ? nativeGetStats() : ""; }
+    public static boolean vulkanAvailable() { return NativeLoader.isLoaded() && nativeVulkanAvailable(); }
     public static String loadPixelmonSmd(String name, String smdText) {
         return NativeLoader.isLoaded() ? nativeLoadSmd(name, smdText) : "lib nao carregada";
     }
@@ -23,6 +24,7 @@ public final class AloraRender {
     private static native boolean nativeInit(String config);
     private static native void nativeShutdown();
     private static native boolean nativeIsReady();
+    private static native boolean nativeVulkanAvailable();
     private static native String nativeGetCaps();
     private static native String nativeGetLastError();
     private static native String nativeSelfTest();
