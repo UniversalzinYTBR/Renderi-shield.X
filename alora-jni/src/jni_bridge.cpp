@@ -10,7 +10,9 @@
 #include "alora/config.h"
 #include "alora/pixelmon.h"
 #include "alora/selftest.h"
+#ifdef ALORA_ENABLE_VULKAN
 #include "alora/vulkan_caps.h"
+#endif
 
 #ifdef __ANDROID__
 #include <android/log.h>
@@ -23,7 +25,7 @@ namespace {
 struct Runtime {
   std::mutex m;
   alora::Config cfg;
-  alora::VulkanCaps caps;
+  std::string capsText;
   std::unique_ptr<alora::ThreadPool> pool;
   std::unique_ptr<alora::ModelCache> cache;
   std::map<std::string, std::shared_ptr<alora::PixelmonAsset>> assets;
@@ -46,18 +48,16 @@ JNIEXPORT jboolean JNICALL Java_com_alora_render_AloraRender_nativeInit(JNIEnv* 
   Runtime& r = rt();
   std::lock_guard<std::mutex> l(r.m);
   r.cfg = alora::Config::parse(str(e, cfg));
-  r.caps = alora::detectVulkanCaps();
-  if (!r.caps.supported) {
-    r.lastError = r.caps.reason;
-    r.ready = false;
-    LOGI("fallback: %s", r.lastError.c_str());
-    return JNI_FALSE;  // o launcher deve cair para o renderizador padrao
-  }
+#ifdef ALORA_ENABLE_VULKAN
+  r.capsText = alora::detectVulkanCaps().toString();
+#else
+  r.capsText = "Vulkan: nao compilado nesta build (o jogo usa OpenGL via GL4ES)\n";
+#endif
   r.pool = std::make_unique<alora::ThreadPool>(r.cfg.threads);
   r.cache = std::make_unique<alora::ModelCache>(size_t(r.cfg.modelCacheMB) << 20, r.pool.get());
   r.ready = true;
   r.lastError.clear();
-  LOGI("init ok: %s", r.caps.deviceName.c_str());
+  LOGI("init ok");
   return JNI_TRUE;
 }
 JNIEXPORT void JNICALL Java_com_alora_render_AloraRender_nativeShutdown(JNIEnv*, jclass) {
@@ -70,7 +70,7 @@ JNIEXPORT void JNICALL Java_com_alora_render_AloraRender_nativeShutdown(JNIEnv*,
 JNIEXPORT jboolean JNICALL Java_com_alora_render_AloraRender_nativeIsReady(JNIEnv*, jclass) { return rt().ready; }
 JNIEXPORT jstring JNICALL Java_com_alora_render_AloraRender_nativeGetCaps(JNIEnv* e, jclass) {
   std::lock_guard<std::mutex> l(rt().m);
-  return e->NewStringUTF(rt().caps.toString().c_str());
+  return e->NewStringUTF(rt().capsText.c_str());
 }
 JNIEXPORT jstring JNICALL Java_com_alora_render_AloraRender_nativeGetLastError(JNIEnv* e, jclass) {
   std::lock_guard<std::mutex> l(rt().m);

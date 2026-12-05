@@ -1,4 +1,4 @@
-# ALORA RENDER 0.2 (fundação: modelos + chunks + Pixelmon SMD)
-Build: suba no GitHub e rode Actions (`build`). Artefatos: `libalora_render.so` (arm64-v8a, armeabi-v7a) e `alora-render.jar`.
-Local: `cmake -S . -B build && cmake --build build && ctest --test-dir build`.
-Leia `docs/STATUS.md` (o que existe de verdade) e `alora-mojo-integration/README.md`.
+# ALORA RENDER 0.3 (mod Forge 1.12.2 + núcleo nativo C++)
+Build: GitHub Actions (`Build ALORA`) -> artefato `alora-jar`. Coloque o jar em `mods`. Usa JDK 8 + ForgeGradle 3 (copiado do RenderXS).
+Local: `bash scripts/build-native.sh linux64` (testes) e `./gradlew build`.
+Leia `docs/STATUS.md`.

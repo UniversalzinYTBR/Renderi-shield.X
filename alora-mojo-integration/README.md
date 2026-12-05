@@ -1,8 +1,4 @@
 # Integração com o Mojo Launcher
-
-Não consegui ler o código do MojoLauncher (sem rede ao gerar este zip), então a ligação final no seletor NÃO foi feita automaticamente.
-
-1. Rode o workflow no GitHub e baixe os artefatos `alora-render-arm64-v8a` e `alora-render-armeabi-v7a`.
-2. `./apply_to_mojo.sh MojoLauncher artifacts` copia as `.so` e `AloraRender.java` para o fork e imprime onde os renderizadores são registrados.
-3. Adicione uma entrada "ALORA RENDER" no mesmo ponto onde estão os outros renderizadores (lista de nomes/valores + mapeamento para a lib/env de cada um), chamando `AloraRender.init(config)` antes de iniciar o jogo. Se retornar `false`, use o renderizador padrão (fallback).
-4. Importante: o Minecraft 1.12.2 desenha via OpenGL (LWJGL). Um backend Vulkan completo precisa de uma camada de tradução GL→Vulkan; isso ainda não existe aqui (ver `docs/STATUS.md`).
+O ALORA agora é um mod Forge 1.12.2 (mesmo esquema do RenderXS): o jar leva `libalora_render.so` dentro e o carrega na JVM do jogo.
+Basta colocar `alora-0.3.0.jar` (artefato `alora-jar` do GitHub Actions) na pasta `mods`. Não precisa registrar nada no seletor de renderizadores.
+O jogo continua usando o renderizador do Mojo (GL4ES); o ALORA roda ao lado, e o log mostra o auto-teste de desempenho do aparelho.

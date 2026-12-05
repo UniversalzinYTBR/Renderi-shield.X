@@ -1,0 +1,32 @@
+# eclipse
+bin
+*.launch
+.settings
+.metadata
+.classpath
+.project
+
+# idea
+out
+*.ipr
+*.iws
+*.iml
+.idea
+
+# gradle
+build
+.gradle
+
+# CMake: builds locais por plataforma
+native/build/
+
+# Bibliotecas nativas geradas (scripts ou CI). Os .gitkeep e o README.txt são mantidos.
+src/main/resources/natives/*/*.dll
+src/main/resources/natives/*/*.so
+
+# other
+eclipse
+run
+
+# Files from Forge MDK
+forge*changelog.txt

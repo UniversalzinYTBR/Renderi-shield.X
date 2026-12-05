@@ -154,8 +154,8 @@ std::string runChunkSelfTest(ThreadPool* pool) {
   BlockInfo w; w.opaque = false; w.transparent = true; for (auto& t : w.tile) t = 4; reg.set(4, w);
   ChunkManager cm(reg, pool, 256u << 20);
   cm.setGenerator(generateTestTerrain);
-  cm.setRenderDistance(8);
-  cm.setMaxInflight(16);
+  cm.setRenderDistance(5);
+  cm.setMaxInflight(8);
   double t0 = nowMs();
   for (int i = 0; i < 400; ++i) {
     cm.update({8, 80, 8});

@@ -1,0 +1,7 @@
+# Scripts de shell usam LF; scripts do Windows usam CRLF.
+# Assim o checkout não quebra os scripts, mesmo em repositórios editados no Windows.
+*.sh      text eol=lf
+gradlew   text eol=lf
+*.bat     text eol=crlf
+*.cmd     text eol=crlf
+gradlew.bat text eol=crlf

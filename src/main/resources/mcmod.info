@@ -1,0 +1,16 @@
+[
+{
+  "modid": "alora",
+  "name": "ALORA Render",
+  "description": "Motor de modelos 3D e chunks (C++/JNI) para Minecraft 1.12.2 no Android, com fallback automático.",
+  "version": "${version}",
+  "mcversion": "${mcversion}",
+  "url": "",
+  "updateUrl": "",
+  "authorList": ["ALORA"],
+  "credits": "Forge e FML.",
+  "logoFile": "",
+  "screenshots": [],
+  "dependencies": []
+}
+]
