@@ -3,6 +3,7 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+
 jobs:
   native:
     name: Nativo ${{ matrix.platform }}
@@ -13,37 +14,64 @@ jobs:
         platform: [linux64, armeabi-v7a, arm64-v8a]
     steps:
       - uses: actions/checkout@v5
+
       - name: Normalizar fins de linha
         run: sed -i 's/\r$//' scripts/*.sh
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '8'
-      - name: Compilar (e testar no linux64)
-        run: bash scripts/build-native.sh ${{ matrix.platform }}
+
+      - name: Garantir Android NDK (SDK jรก vem no runner)
+        if: matrix.platform != 'linux64'
+        run: |
+          NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME:-}}"
+          if [ -z "$NDK" ] || [ ! -f "$NDK/build/cmake/android.toolchain.cmake" ]; then
+            echo "NDK do runner ausente; instalando via sdkmanager"
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;26.3.11579264"
+            NDK="$ANDROID_HOME/ndk/26.3.11579264"
+          fi
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+          echo "NDK em uso: $NDK"
+
+      - name: Compilar (e rodar os testes C++ no linux64)
+        run: bash scripts/build-native.sh ${{ matrix.platform }} 2>&1 | tee native-${{ matrix.platform }}.log
+
       - uses: actions/upload-artifact@v5
         if: matrix.platform != 'linux64'
         with:
           name: native-${{ matrix.platform }}
           path: src/main/resources/natives/${{ matrix.platform }}/*.so
           if-no-files-found: error
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: log-native-${{ matrix.platform }}
+          path: native-${{ matrix.platform }}.log
+
   mod:
     name: Mod (jar final)
     needs: native
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v5
+
       - name: Normalizar fins de linha
         run: sed -i 's/\r$//' gradlew scripts/*.sh
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '8'
+
       - uses: actions/download-artifact@v5
         with:
           pattern: native-*
           path: tmp-natives
-      - name: Organizar bibliotecas nativas
+
+      - name: Organizar bibliotecas nativas por ABI
         run: |
           for dir in tmp-natives/native-*; do
             platform="${dir#tmp-natives/native-}"
@@ -51,10 +79,17 @@ jobs:
             cp -f "$dir"/* "src/main/resources/natives/$platform/"
           done
           find src/main/resources/natives -type f | sort
+
       - name: Compilar o mod
         run: |
           chmod +x gradlew
           ./gradlew build
+
+      - name: Verificar o jar (classes, mcmod.info, bytecode 52, .so por ABI)
+        run: |
+          ls -l build/libs
+          python3 scripts/verify_jar.py "$(ls build/libs/alora-*.jar | head -1)"
+
       - uses: actions/upload-artifact@v5
         with:
           name: alora-jar
