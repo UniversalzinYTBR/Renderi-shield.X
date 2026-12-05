@@ -1,39 +1,62 @@
-name: build
-on: [push, pull_request, workflow_dispatch]
+name: Build ALORA
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
 jobs:
-  host-tests:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: cmake -S . -B build-host -DCMAKE_BUILD_TYPE=Release && cmake --build build-host -j
-      - run: ctest --test-dir build-host --output-on-failure
-      - run: ./build-host/alora_benchmark
-  android:
-    runs-on: ubuntu-latest
+  native:
+    name: Nativo ${{ matrix.platform }}
+    runs-on: ubuntu-22.04
     strategy:
+      fail-fast: false
       matrix:
-        abi: [arm64-v8a, armeabi-v7a]
+        platform: [linux64, armeabi-v7a, arm64-v8a]
     steps:
-      - uses: actions/checkout@v4
-      - name: Build libalora_render.so
+      - uses: actions/checkout@v5
+      - name: Normalizar fins de linha
+        run: sed -i 's/\r$//' scripts/*.sh
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '8'
+      - name: Compilar (e testar no linux64)
+        run: bash scripts/build-native.sh ${{ matrix.platform }}
+      - uses: actions/upload-artifact@v5
+        if: matrix.platform != 'linux64'
+        with:
+          name: native-${{ matrix.platform }}
+          path: src/main/resources/natives/${{ matrix.platform }}/*.so
+          if-no-files-found: error
+  mod:
+    name: Mod (jar final)
+    needs: native
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Normalizar fins de linha
+        run: sed -i 's/\r$//' gradlew scripts/*.sh
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '8'
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: native-*
+          path: tmp-natives
+      - name: Organizar bibliotecas nativas
         run: |
-          cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake \
-            -DANDROID_ABI=${{ matrix.abi }} -DANDROID_PLATFORM=android-24 -DANDROID_ARM_NEON=ON -DCMAKE_BUILD_TYPE=Release
-          cmake --build build -j
-          mkdir -p out/jniLibs/${{ matrix.abi }}
-          cp build/libalora_render.so out/jniLibs/${{ matrix.abi }}/
-      - uses: actions/upload-artifact@v4
+          for dir in tmp-natives/native-*; do
+            platform="${dir#tmp-natives/native-}"
+            mkdir -p "src/main/resources/natives/$platform"
+            cp -f "$dir"/* "src/main/resources/natives/$platform/"
+          done
+          find src/main/resources/natives -type f | sort
+      - name: Compilar o mod
+        run: |
+          chmod +x gradlew
+          ./gradlew build
+      - uses: actions/upload-artifact@v5
         with:
-          name: alora-render-${{ matrix.abi }}
-          path: out/jniLibs
-  java:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          mkdir -p out/classes && javac -d out/classes alora-android/java/com/alora/render/AloraRender.java
-          jar cf alora-render.jar -C out/classes .
-      - uses: actions/upload-artifact@v4
-        with:
-          name: alora-render-java
-          path: alora-render.jar
+          name: alora-jar
+          path: build/libs/*.jar
+          if-no-files-found: error
